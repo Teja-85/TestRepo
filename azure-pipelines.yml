@@ -1,0 +1,51 @@
+# Place at the TestRepo root. Define ANYPOINT_CLIENT_ID and
+# ANYPOINT_CLIENT_SECRET as secret pipeline variables in Azure DevOps.
+trigger: none
+pr: none
+
+parameters:
+- name: publishRelease
+  displayName: Publish a new Exchange version before deployment
+  type: boolean
+  default: false
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+- checkout: self
+
+- bash: |
+    set -euo pipefail
+    export JAVA_HOME="${JAVA_HOME_17_X64:?JDK 17 missing}"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    temp=$(mktemp -d "$AGENT_TEMPDIRECTORY/mule.XXXXXXXX")
+    trap 'rm -rf -- "$temp"' EXIT
+    cd "$temp"
+    archive=apache-maven-3.9.14-bin.tar.gz
+    base=https://archive.apache.org/dist/maven/maven-3/3.9.14/binaries
+    curl -fsSLO "$base/$archive"
+    digest=$(curl -fsSL "$base/$archive.sha512" | awk '{print $1}')
+    printf '%s  %s\n' "$digest" "$archive" | sha512sum -c -
+    tar -xzf "$archive"
+    mvn="$temp/apache-maven-3.9.14/bin/mvn"
+    "$mvn" --version
+    umask 077
+    cat > settings.xml <<'XML'
+    <settings><servers><server>
+      <id>anypoint-exchange-v3</id>
+      <username>~~~Client~~~</username>
+      <password>${env.ANYPOINT_CLIENT_ID}~?~${env.ANYPOINT_CLIENT_SECRET}</password>
+    </server></servers></settings>
+    XML
+    cd "$BUILD_SOURCESDIRECTORY/testpoc"
+    args=(-B -ntp -s "$temp/settings.xml")
+    if [[ "$PUBLISH_RELEASE" == True || "$PUBLISH_RELEASE" == true ]]; then
+      "$mvn" "${args[@]}" clean deploy
+    fi
+    "$mvn" "${args[@]}" clean deploy -DmuleDeploy
+  displayName: Publish to Exchange and deploy to Sandbox
+  env:
+    ANYPOINT_CLIENT_ID: $(ANYPOINT_CLIENT_ID)
+    ANYPOINT_CLIENT_SECRET: $(ANYPOINT_CLIENT_SECRET)
+    PUBLISH_RELEASE: ${{ parameters.publishRelease }}
