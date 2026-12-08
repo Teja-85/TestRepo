@@ -52,5 +52,3 @@ steps:
     ANYPOINT_CLIENT_ID: $(ANYPOINT_CLIENT_ID)
     ANYPOINT_CLIENT_SECRET: $(ANYPOINT_CLIENT_SECRET)
     PUBLISH_RELEASE: ${{ parameters.publishRelease }}
-variables:
-  - group: mule-sandbox-deploy
