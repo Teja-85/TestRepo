@@ -12,6 +12,9 @@ parameters:
 pool:
   vmImage: ubuntu-24.04
 
+variables:
+  - group: mule-sandbox-deploy
+
 steps:
 - checkout: self
 
