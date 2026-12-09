@@ -14,6 +14,7 @@
 		<mule.maven.plugin.version>4.5.3</mule.maven.plugin.version>
 		<cloudhub2.app.name>surya-testpoc-01</cloudhub2.app.name>
 	</properties>
+	
 	<build>
 		<plugins>
 			<plugin>
